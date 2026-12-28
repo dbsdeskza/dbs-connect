@@ -45,11 +45,27 @@ if "dbs-connect-technician" not in s:
     s = s.replace("[features]\ndefault = []\n", "[features]\ndefault = []\ndbs-connect-technician = []\n", 1)
     write(hbb_toml, s)
     log.append(("hbb_common feature", "changed"))
-log.append(("placeholder server", replace_once(
-    cfg,
-    'pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("".to_owned());',
-    '// DBS Connect: placeholder until the DBS Connect server exists. ".invalid" never resolves,\n    // so a build cannot fall back to the public RustDesk servers. Replace with the DBS Connect\n    // ID server host once the test VM is ready, and set the matching key.\n    pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("dbs-connect-server.invalid".to_owned());',
-)))
+# Server defaults: regex-based so they apply regardless of the current value
+# (upstream empty, .invalid placeholder, or already correct). Test server while
+# LAN testing; switch to connect.dbs360.co.za for production later.
+DBS_SERVER = "192.168.1.250"
+DBS_KEY = "nAorjTEXymCc+72KoODc0doiUmIIPhvN7z8a+fPZQ3w="
+_src = read(cfg)
+_new = re.sub(
+    r'pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new\("[^"]*"\.to_owned\(\)\);',
+    'pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("%s".to_owned());' % DBS_SERVER,
+    _src,
+)
+_new = re.sub(
+    r'pub const RS_PUB_KEY: &str = "[^"]*";',
+    'pub const RS_PUB_KEY: &str = "%s";' % DBS_KEY,
+    _new,
+)
+if _new != _src:
+    write(cfg, _new)
+    log.append(("server + key", "changed"))
+else:
+    log.append(("server + key", "already"))
 
 # 2. Cargo features on the client.
 toml = os.path.join(CLIENT, "Cargo.toml")
