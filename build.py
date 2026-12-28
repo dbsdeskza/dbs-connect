@@ -336,6 +336,11 @@ def get_features(args):
     if osx:
         if args.screencapturekit:
             features.append('screencapturekit')
+    # DBS Connect: compile-time role feature injected by the build workflow
+    # (dbs-connect-end-user / dbs-connect-technician); see dbs/apply_branding.py.
+    dbs_role = os.environ.get('DBS_CONNECT_FEATURE', '').strip()
+    if dbs_role and dbs_role not in features:
+        features.append(dbs_role)
     print("features:", features)
     return features
 
