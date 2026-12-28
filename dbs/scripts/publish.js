@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// Publishes a DBS Connect GitHub release from the rolling build-artifacts
-// prerelease: copies the built executables into the versioned release.
-// Usage: node dbs/scripts/publish.js <version> [--wait]
-//   --wait  first waits for the running build workflow to finish
+// Publishes a DBS Connect GitHub release from the locally built executables
+// in dist/ (produced by dbs/build-local.ps1, normally via release.bat).
+// Usage: node dbs/scripts/publish.js <version>
 
 const fs = require('fs');
 const path = require('path');
@@ -36,24 +35,13 @@ function latestRunId() {
 
 async function main() {
   const version = process.argv[2];
-  const wait = process.argv.includes('--wait');
   if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
     console.error('Usage: node dbs/scripts/publish.js <version> [--wait]');
     process.exit(1);
   }
 
-  if (wait) {
-    const runInfo = latestRunId();
-    console.log(`Watching build run ${runInfo.databaseId}...`);
-    run(['run', 'watch', String(runInfo.databaseId), '-R', REPO, '--exit-status']);
-  }
-
-  const distDir = path.join(ROOT, 'dbs', 'dist', `v${version}`);
-  fs.rmSync(distDir, { recursive: true, force: true });
-  fs.mkdirSync(distDir, { recursive: true });
-
-  console.log('Downloading executables from the build-artifacts prerelease...');
-  run(['release', 'download', 'build-artifacts', '-R', REPO, '-D', distDir, '--clobber', '-p', '*.exe']);
+  const distDir = path.join(ROOT, 'dist');
+  console.log('Using locally built executables from dist/...');
 
   const exes = fs.readdirSync(distDir).filter(f => f.toLowerCase().endsWith('.exe')).map(f => path.join(distDir, f));
   if (!exes.length) throw new Error('No executables found in the build-artifacts prerelease. Did the build finish and upload?');

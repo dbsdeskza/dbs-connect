@@ -128,25 +128,23 @@ async function main() {
     command(ROOT, 'git', ['push', 'origin', 'main']);
   }
 
-  console.log(`\nTriggering cloud build for v${version} (both roles)...`);
-  command(ROOT, 'gh', ['workflow', 'run', WORKFLOW, '-f', 'role=both', '-R', REPO]);
-
-  console.log('\nBuild started. Watch it with:');
-  console.log(`  gh run list --workflow=${WORKFLOW} -R ${REPO}`);
-  console.log('\nWhen it finishes, publish the executables with:');
-  console.log(`  node dbs\\scripts\\publish.js ${version}`);
+  console.log(`\nBuilding v${version} locally (both roles)...`);
+  console.log('This takes 30-90 minutes on a cold cache. Go make coffee.');
+  command(ROOT, 'powershell', ['-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'dbs', 'build-local.ps1'), '-Role', 'both', '-SkipBridge']);
 
   const rl2 = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const wait = await ask(rl2, '\nWait for the build and publish automatically? (y/N): ');
+  const pub = await ask(rl2, 'Build done. Publish executables to a GitHub release now? (Y/n): ');
   rl2.close();
-  if (/^y/i.test(wait)) {
+  if (!/^n/i.test(pub)) {
     const { execSync } = require('child_process');
     try {
-      execSync(`node "${path.join(__dirname, 'publish.js')}" ${version} --wait`, { cwd: ROOT, stdio: 'inherit' });
+      execSync(`node "${path.join(__dirname, 'publish.js')}" ${version}`, { cwd: ROOT, stdio: 'inherit' });
     } catch (e) {
       console.error('Publish failed:', e.message);
       process.exit(1);
     }
+  } else {
+    console.log(`Publish later with: node dbs\scripts\publish.js ${version}`);
   }
 }
 
