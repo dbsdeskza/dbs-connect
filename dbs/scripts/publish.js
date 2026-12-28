@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 
-// Publishes a DBS Connect GitHub release from the latest successful cloud
-// build: downloads the workflow artifacts and attaches the executables.
+// Publishes a DBS Connect GitHub release from the rolling build-artifacts
+// prerelease: copies the built executables into the versioned release.
 // Usage: node dbs/scripts/publish.js <version> [--wait]
+//   --wait  first waits for the running build workflow to finish
 
 const fs = require('fs');
 const path = require('path');
@@ -41,37 +42,21 @@ async function main() {
     process.exit(1);
   }
 
-  let runInfo = latestRunId();
   if (wait) {
+    const runInfo = latestRunId();
     console.log(`Watching build run ${runInfo.databaseId}...`);
     run(['run', 'watch', String(runInfo.databaseId), '-R', REPO, '--exit-status']);
-    runInfo = latestRunId();
-  }
-  if (runInfo.conclusion !== 'success') {
-    throw new Error(`Latest build did not succeed (status=${runInfo.status} conclusion=${runInfo.conclusion}). Not publishing.`);
   }
 
   const distDir = path.join(ROOT, 'dbs', 'dist', `v${version}`);
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
 
-  console.log('Downloading artifacts...');
-  run(['run', 'download', String(runInfo.databaseId), '-R', REPO, '-D', distDir, '-p', 'dbsconnect-windows-*-portable']);
+  console.log('Downloading executables from the build-artifacts prerelease...');
+  run(['release', 'download', 'build-artifacts', '-R', REPO, '-D', distDir, '--clobber', '-p', '*.exe']);
 
-  // Flatten: artifacts land in per-artifact subfolders.
-  const exes = [];
-  for (const entry of fs.readdirSync(distDir)) {
-    const sub = path.join(distDir, entry);
-    if (!fs.statSync(sub).isDirectory()) continue;
-    for (const f of fs.readdirSync(sub)) {
-      if (f.toLowerCase().endsWith('.exe')) {
-        const target = path.join(distDir, f);
-        fs.copyFileSync(path.join(sub, f), target);
-        exes.push(target);
-      }
-    }
-  }
-  if (!exes.length) throw new Error('No executables found in the downloaded artifacts');
+  const exes = fs.readdirSync(distDir).filter(f => f.toLowerCase().endsWith('.exe')).map(f => path.join(distDir, f));
+  if (!exes.length) throw new Error('No executables found in the build-artifacts prerelease. Did the build finish and upload?');
   console.log('Executables:', exes.map(e => path.basename(e)).join(', '));
 
   const tag = `v${version}`;
