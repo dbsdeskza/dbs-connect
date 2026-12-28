@@ -1,0 +1,15 @@
+# Build outputs
+output/
+target/
+**/target/
+client/flutter/build/
+client/flutter/.dart_tool/
+client/flutter/.packages
+client/flutter/pubspec.lock.orig
+# Server release binaries (documented in VERSIONS.md, re-downloadable)
+server-release/*.zip
+# OS junk
+Thumbs.db
+.DS_Store
+# Python
+__pycache__/
