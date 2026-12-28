@@ -9,7 +9,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$client = Join-Path $root "client"
+$client = Split-Path -Parent $root
 $feature = if ($Role -eq "technician") { "dbs-connect-technician" } else { "dbs-connect-end-user" }
 $outName = if ($Role -eq "technician") { "DBSConnectTechnician" } else { "DBSConnect" }
 

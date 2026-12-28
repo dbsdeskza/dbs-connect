@@ -9,7 +9,7 @@
 set -euo pipefail
 ROLE="${1:-end-user}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-CLIENT="$ROOT/client"
+CLIENT="$(dirname "$ROOT")"
 case "$ROLE" in
   end-user) FEATURE="dbs-connect-end-user"; APP="DBS Connect" ;;
   technician) FEATURE="dbs-connect-technician"; APP="DBS Connect Technician" ;;

@@ -4,9 +4,10 @@
 #   --features flutter,dbs-connect-technician   -> "DBS Connect Technician" (outgoing only)
 import os, sys, shutil, re
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-CLIENT = os.path.join(ROOT, "client")
-BRAND = os.path.join(ROOT, "branding")
+DBS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(DBS_DIR)
+CLIENT = ROOT
+BRAND = os.path.join(DBS_DIR, "branding")
 role = sys.argv[1] if len(sys.argv) > 1 else "end-user"
 if role not in ("end-user", "technician"):
     sys.exit("role must be end-user or technician")
