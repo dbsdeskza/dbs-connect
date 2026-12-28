@@ -65,3 +65,4 @@ flutter/*.sh
 # DBS Connect project outputs
 dbs/output/
 dbs/server-release/*.zip
+logs/
