@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - os: macos-14
+          - os: macos-latest
             arch: arm64
             flutter_arch: arm64
             triplet: arm64-osx
