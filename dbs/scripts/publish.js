@@ -19,7 +19,7 @@ function run(args, capture = false) {
     cwd: ROOT,
     encoding: 'utf8',
     stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    shell: process.platform === 'win32'
+    shell: false
   });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`gh failed (${result.status}): ${(result.stderr || '').trim()}`);

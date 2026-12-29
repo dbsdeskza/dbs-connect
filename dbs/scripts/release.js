@@ -22,7 +22,7 @@ function command(root, executable, args, capture = false) {
     cwd: root,
     encoding: 'utf8',
     stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    shell: process.platform === 'win32'
+    shell: false
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
@@ -93,6 +93,7 @@ async function main() {
   console.log('  [3] Major  ->', bumpVersion(current, 'major'));
   console.log('  [4] Custom version');
   console.log('  [5] Rebuild current version (no bump)');
+  console.log('  [6] Publish existing dist/ build (skip rebuild)');
   console.log('  [0] Exit');
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -100,6 +101,7 @@ async function main() {
 
   let version = current;
   let bump = false;
+  let skipBuild = false;
   if (choice === '1') { version = bumpVersion(current, 'patch'); bump = true; }
   else if (choice === '2') { version = bumpVersion(current, 'minor'); bump = true; }
   else if (choice === '3') { version = bumpVersion(current, 'major'); bump = true; }
@@ -109,13 +111,16 @@ async function main() {
     bump = true;
   } else if (choice === '5') {
     bump = false;
+  } else if (choice === '6') {
+    bump = false;
+    skipBuild = true;
   } else {
     console.log('Aborted.');
     rl.close();
     return;
   }
 
-  const notes = await ask(rl, 'Release notes (one line): ');
+  const notes = skipBuild ? '' : await ask(rl, 'Release notes (one line): ');
   rl.close();
 
   if (bump) {
@@ -124,13 +129,15 @@ async function main() {
     command(ROOT, 'git', ['commit', '-m', `Release v${version}${notes ? ' - ' + notes : ''}`]);
     command(ROOT, 'git', ['tag', '-a', `v${version}`, '-m', `DBS Connect v${version}`]);
     command(ROOT, 'git', ['push', 'origin', 'main', '--follow-tags']);
-  } else {
+  } else if (!skipBuild) {
     command(ROOT, 'git', ['push', 'origin', 'main']);
   }
 
-  console.log(`\nBuilding v${version} locally (both roles)...`);
-  console.log('This takes 30-90 minutes on a cold cache. Go make coffee.');
-  command(ROOT, 'powershell', ['-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'dbs', 'build-local.ps1'), '-Role', 'both', '-SkipBridge']);
+  if (!skipBuild) {
+    console.log(`\nBuilding v${version} locally (both roles)...`);
+    console.log('This takes 30-90 minutes on a cold cache. Go make coffee.');
+    command(ROOT, 'powershell', ['-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'dbs', 'build-local.ps1'), '-Role', 'both', '-SkipBridge']);
+  }
 
   const rl2 = readline.createInterface({ input: process.stdin, output: process.stdout });
   const pub = await ask(rl2, 'Build done. Publish executables to a GitHub release now? (Y/n): ');

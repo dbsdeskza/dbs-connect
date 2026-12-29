@@ -18,6 +18,7 @@ $flutter324 = "C:\dev\flutter\bin"
 $flutter322 = "C:\dev\flutter-3.22\bin"
 $env:LIBCLANG_PATH = "C:\dev\LLVM\bin"
 $env:VCPKG_ROOT = "C:\dev\vcpkg"
+$env:VCPKG_DEFAULT_HOST_TRIPLET = "x64-windows-static"
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$flutter324;$env:PATH"
 if (-not (Test-Path "$env:VCPKG_ROOT\installed\x64-windows-static\lib")) {
     throw "vcpkg codecs not installed. Run: vcpkg install libvpx:x64-windows-static libyuv:x64-windows-static opus:x64-windows-static aom:x64-windows-static"
@@ -111,6 +112,7 @@ foreach ($r in $roles) {
     Invoke-Step "rustdesk build ($r)" {
         Push-Location $client
         try {
+            if (Test-Path ./flutter/build/windows) { Remove-Item -Recurse -Force ./flutter/build/windows }
             $env:DBS_CONNECT_FEATURE = $feature
             python ./build.py --portable --flutter --skip-portable-pack --hwcodec --vram
             if ($LASTEXITCODE -ne 0) { throw "build.py failed" }
