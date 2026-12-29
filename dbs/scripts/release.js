@@ -150,8 +150,15 @@ async function main() {
       console.error('Publish failed:', e.message);
       process.exit(1);
     }
+    const rl3 = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const mac = await ask(rl3, `Trigger macOS build on GitHub Actions and attach DMGs to v${version}? (Y/n): `);
+    rl3.close();
+    if (!/^n/i.test(mac)) {
+      command(ROOT, 'gh', ['workflow', 'run', 'build-macos.yml', '-R', REPO, '-f', 'role=both', '-f', `tag=v${version}`]);
+      console.log(`macOS build triggered for v${version}. Track progress: https://github.com/${REPO}/actions/workflows/build-macos.yml`);
+    }
   } else {
-    console.log(`Publish later with: node dbs\scripts\publish.js ${version}`);
+    console.log(`Publish later with: node dbs\\scripts\\publish.js ${version}`);
   }
 }
 
