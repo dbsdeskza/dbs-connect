@@ -94,6 +94,7 @@ async function main() {
   console.log('  [4] Custom version');
   console.log('  [5] Rebuild current version (no bump)');
   console.log('  [6] Publish existing dist/ build (skip rebuild)');
+  console.log(`  [7] Retry macOS CI build for v${current} (push main + trigger)`);
   console.log('  [0] Exit');
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -114,6 +115,13 @@ async function main() {
   } else if (choice === '6') {
     bump = false;
     skipBuild = true;
+  } else if (choice === '7') {
+    rl.close();
+    command(ROOT, 'git', ['push', 'origin', 'main']);
+    command(ROOT, 'gh', ['workflow', 'run', 'build-macos.yml', '-R', REPO, '-f', 'role=both', '-f', `tag=v${current}`]);
+    console.log(`macOS build triggered for v${current}. Track progress: https://github.com/${REPO}/actions/workflows/build-macos.yml`);
+    console.log('DMGs attach to the release when the jobs finish (~25-75 min on arm64 runners).');
+    return;
   } else {
     console.log('Aborted.');
     rl.close();
