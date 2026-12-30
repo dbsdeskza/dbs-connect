@@ -121,7 +121,15 @@ async function main() {
   }
 
   const notes = skipBuild ? '' : await ask(rl, 'Release notes (one line): ');
+  const pub = await ask(rl, `Publish executables to GitHub release v${version} when done? (Y/n): `);
+  const willPublish = !/^n/i.test(pub);
+  const mac = willPublish
+    ? await ask(rl, `Trigger macOS build on GitHub Actions and attach DMGs to v${version}? (Y/n): `)
+    : 'n';
+  const willMac = willPublish && !/^n/i.test(mac);
   rl.close();
+
+  console.log(`\nRunning unattended for v${version} (build: ${!skipBuild}, publish: ${willPublish}, macOS CI: ${willMac})...`);
 
   if (bump) {
     writeVersion(version);
@@ -135,14 +143,11 @@ async function main() {
 
   if (!skipBuild) {
     console.log(`\nBuilding v${version} locally (both roles)...`);
-    console.log('This takes 30-90 minutes on a cold cache. Go make coffee.');
+    console.log('This takes 10-30 minutes depending on cache. You can leave this running.');
     command(ROOT, 'powershell', ['-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'dbs', 'build-local.ps1'), '-Role', 'both', '-SkipBridge']);
   }
 
-  const rl2 = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const pub = await ask(rl2, 'Build done. Publish executables to a GitHub release now? (Y/n): ');
-  rl2.close();
-  if (!/^n/i.test(pub)) {
+  if (willPublish) {
     const { execSync } = require('child_process');
     try {
       execSync(`node "${path.join(__dirname, 'publish.js')}" ${version}`, { cwd: ROOT, stdio: 'inherit' });
@@ -150,10 +155,7 @@ async function main() {
       console.error('Publish failed:', e.message);
       process.exit(1);
     }
-    const rl3 = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const mac = await ask(rl3, `Trigger macOS build on GitHub Actions and attach DMGs to v${version}? (Y/n): `);
-    rl3.close();
-    if (!/^n/i.test(mac)) {
+    if (willMac) {
       command(ROOT, 'gh', ['workflow', 'run', 'build-macos.yml', '-R', REPO, '-f', 'role=both', '-f', `tag=v${version}`]);
       console.log(`macOS build triggered for v${version}. Track progress: https://github.com/${REPO}/actions/workflows/build-macos.yml`);
     }
