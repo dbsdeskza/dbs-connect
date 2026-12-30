@@ -132,7 +132,8 @@ foreach ($r in $roles) {
         try {
             $runnerRes = Get-ChildItem -Recurse -Filter Runner.res -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($runnerRes) { Copy-Item $runnerRes.FullName ./libs/portable/Runner.res -Force }
-            (Get-Content res/manifest.xml -Raw) -replace '(?s).*dpiAware.*?\n', '' | Set-Content res/manifest.xml -NoNewline
+            git checkout -- res/manifest.xml
+            (Get-Content res/manifest.xml) | Where-Object { $_ -notmatch 'dpiAware' } | Set-Content res/manifest.xml
             Push-Location ./libs/portable
             try {
                 pip3 install -q -r requirements.txt
