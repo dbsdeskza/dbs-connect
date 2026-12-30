@@ -26,7 +26,7 @@ permissions:
   contents: write
 
 env:
-  RUST_VERSION: "1.75"
+  RUST_VERSION: "1.83"
   FLUTTER_VERSION: "3.24.5"
   BRIDGE_FLUTTER_VERSION: "3.22.3"
   FLUTTER_RUST_BRIDGE_VERSION: "1.80.1"
