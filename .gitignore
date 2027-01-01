@@ -66,3 +66,6 @@ flutter/*.sh
 dbs/output/
 dbs/server-release/*.zip
 logs/
+
+# Local flutter build output (windows runner packaging)
+dbsconnect-build/
